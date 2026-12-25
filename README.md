@@ -1,94 +1,94 @@
 # Gullu — mindful purchase checks
 
-Gullu is a mobile-first personal finance companion built for the **Save More Money** track of the Sarvam Year-End Hackathon. Before buying something, ask Gullu for a transparent check against your available cash, upcoming bills, everyday essentials and savings goal. It helps people make an informed choice; it never initiates a payment or connects to a bank account.
+**Gullu** is a mobile-first personal finance companion for the **Save More Money** track of the Sarvam Year-End Hackathon. Before buying something, ask Gullu to check the price against available cash, unpaid bills, everyday essentials, and a savings goal. The calculation is deterministic and explainable; Gullu never initiates a payment or connects to a bank account.
 
-The app uses a local, deterministic ledger and budget calculation. Your plan stays in your browser. The demo uses fictional example data, while Personal mode keeps its separate ledger in browser storage.
+The app has a fictional Demo ledger and a separate Personal ledger. Confirmed records stay in the browser. Optional Sarvam voice features turn a spoken question into an editable purchase check and can read the result aloud.
 
-## Sarvam products
+## What works
 
-With voice features enabled, Gullu uses:
+- Create a personal plan with a balance, daily minimum, income horizon, unpaid bills, and an optional savings goal.
+- Check a purchase in English, Hindi, or Telugu. Manual entry works without network access or an API key.
+- Preview and explicitly confirm a purchase or goal contribution; skip or undo without silently changing the ledger.
+- Track income, purchases, essentials, bill payments, goal contributions and releases, and balance reconciliation.
+- View weekly and monthly reports, goal forecasts, and a preview of a revised goal date.
+- Use optional speech-to-text, question parsing, and text-to-speech through Sarvam.
+- Keep Demo and Personal records separate, review the local-storage disclosure, and reset or delete local data.
 
-- **Saaras v4** to transcribe spoken questions in English, Hindi or Telugu.
-- **Sarvam 105B** to extract an editable purchase draft from a question.
-- **Bulbul v3** to speak a prepared budget result.
+## Sarvam products used
 
-Sarvam is optional. Manual entry and the core budget check work without an API key; the language services do not approve purchases or write to the ledger.
+When voice features are enabled, Gullu calls:
+
+| Product | Use in Gullu |
+| --- | --- |
+| **Saaras** (`saaras:v4`) | Transcribes a short English, Hindi, or Telugu voice question. |
+| **Sarvam 105B** (`sarvam-105b`) | Extracts an editable purchase draft from the question. |
+| **Bulbul** (`bulbul:v3`) | Speaks a prepared budget result in the selected language. |
+
+These are read-only language tasks. They do not calculate the budget, approve a purchase, or write to the ledger. The core manual flow remains usable if Sarvam is unavailable.
 
 ## Run locally
 
-Use Node 22.15+ and npm:
+Requirements: Node.js 22.15+ and npm.
 
-    npm ci
-    npm run dev
+```sh
+npm ci
+npm run dev
+```
 
-Open the local URL printed by Vite. Try Demo for the fixed example, or create a Personal plan. To run the automated checks and production build:
+Open the local URL printed by Vite. The app opens in Demo mode; select **Personal** to create a local plan.
 
-    npm test
-    npm run build
+To enable Sarvam features, create `.env.local` in the project root and set `SARVAM_API_KEY` there using a local editor. Restart the dev server after changing it. The key is read only by the server; do not use a `VITE_`-prefixed variable, put the key in a URL, or commit the file. `.env*` files are ignored by Git.
 
-In PowerShell use `npm.cmd` if script execution is restricted. Manual mode and offline tests need no API key.
+## Checks
 
-To enable Sarvam voice features locally, create `.env.local` in the project root and set `SARVAM_API_KEY` there. Never use a `VITE_`-prefixed variable for the key, add it to a URL, or commit it. Restart the dev server after configuration. The Vite server-side bridge keeps the key out of browser code.
+```sh
+npm test
+npm run build
+```
 
-**Deployment status:** no hosted demo is configured in this repository. The Vercel adapter is present but has not been deployed or verified. A public deployment needs `SARVAM_API_KEY` configured as a hosting secret and shared edge rate limits enabled for `/api/*` before setting `GULLU_EDGE_LIMITS_ENABLED=true`.
+The test suite includes unit/component checks and Playwright browser flows. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. To install and use Chromium in the repository-local browser directory:
 
-## Local ledger
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.browsers"
+npx.cmd playwright install chromium --only-shell
+npm.cmd run e2e
+```
 
-Demo opens the fixed December 25 example. Personal opens a separate ledger with a starting balance, daily minimum, next receipt date, optional current-cycle bill and optional goal. Switch to Ledger, enter an amount and review the before/after balances. Wait for the review panel to close after confirming. A price check never records a spend.
+The optional `npm run smoke` command makes real Sarvam API calls with synthetic inputs and can consume API credits. It was not used for the offline test suite.
 
-Records live in browser localStorage under gullu:demo and gullu:personal. Use the same browser and origin, including port. Select Personal again after reload. These records are not encrypted or backed up. Clearing site data or leaving private browsing can erase them. Use a secure context (localhost or HTTPS) with Web Locks support. Reset demo removes the sandbox. Delete everything removes both ledgers from this origin.
+## How a purchase check works
 
-## Accounting
+1. Enter an item and price, or opt into voice processing and ask in English, Hindi, or Telugu.
+2. Review and correct the item and amount. A price check never records a payment.
+3. Gullu calculates a verdict from the current local ledger and IST date, showing the reason, remaining allowance, and supported goal impact.
+4. Choose to record a payment or earmark money for a goal only after reviewing the proposed change. Confirm once; use Undo if needed.
 
-src/domain/engine.ts takes integer paise and IST dates. The receipt date is exclusive. src/domain/ledger.ts validates a versioned opening plan and append-only events. Edits replace the original economic effect at the original time. Undo voids an active entry. Balance reconciliation sets the observed cash, independent of earnings. Renewal extends the horizon without crediting income. Goal contributions are earmarks within cash. A bill is settled in full once. Invalid dependent entries block corrections.
+The ledger stores integer paise and validated, versioned events in `localStorage`. It is self-reported, browser-local data: it is not encrypted, backed up, synced between devices, or recoverable after clearing site data. Use the same browser and origin (including port). The application requires a secure context with Web Locks support for writes.
 
-Personal setup offers guided questions in English, Hindi and Telugu. It supports one optional goal, opening savings, multiple bills and either a next receipt date or inclusive last covered day. The income amount is informational. Drafts stay in memory and closing or switching modes discards them. Only Confirm stores the plan. Existing ledgers open directly. Sarvam is optional in Aagu!. Recurring bill scheduling, conversational onboarding, full plan editing, reports and AI calls remain future work. The SRS and build guide are in docs.
+## Privacy and deployment
 
-## Mobile-width browser checks (PowerShell)
+Manual use does not call Sarvam. If you choose voice features, Gullu sends the recorded audio, transcript, or prepared verdict details to Sarvam through the server; no ledger history is sent. Do not include account numbers or other sensitive details in a voice question. Provider processing is subject to Sarvam's terms.
 
-    $env:PLAYWRIGHT_BROWSERS_PATH="$PWD\.browsers"
-    npx.cmd playwright install chromium --only-shell
-    npm.cmd run e2e
+There is **no hosted demo URL** configured in this repository. A Vercel adapter is included but has not been deployed or verified. Before enabling its API routes in a public deployment, configure `SARVAM_API_KEY` as a hosting secret and enforce shared edge rate limits on `/api/*`; only then set `GULLU_EDGE_LIMITS_ENABLED=true`. Do not expose the local preview server publicly.
 
-Playwright uses a fresh Chromium context per test and a dedicated test origin on port 5197.
+## Hackathon submission status
 
+- The public repository contains the app, source, tests, setup instructions, and the Sarvam integrations above.
+- Three user-facing languages are available for setup and voice questions. Native-speaker accuracy has not been measured.
+- Automated local checks pass, but live Sarvam calls, real-device microphone behavior, and the 40-recording accuracy/latency study have not been verified.
+- A hosted link and demo video have not been published here. Add one to the final submission only after it is actually available.
+- The leaderboard also depends on qualifying daily commits, social posts, product feedback, and judge review. Commits made on the same day do not count as separate build-streak days; no score is guaranteed by this repository.
 
-## Aagu! purchase check
+## Demo walkthrough
 
-Open Check in Demo or Personal. Enter the item and a price in rupees, or try "Can I buy headphones for ₹2,000?" and choose Read question. The local parser handles simple single-price questions with digits. Correct the fields before pressing Aagu! Check only. Manual checks do not use the network or initiate payments.
+1. Open Demo and review the example balance, bill, goal, and daily allowance.
+2. Check a purchase such as headphones for ₹2,000; review the verdict and goal impact.
+3. Edit the amount, record a confirmed purchase, then undo it.
+4. Open Reports to see the recorded activity and current goal forecast.
+5. Switch to Personal to create a separate plan. For voice, configure the API key and grant microphone permission when asked.
 
-- I paid previews an actual discretionary spend. Correct the ledger balance first if the amount exceeds recorded cash.
-- Skipped cancels the proposal. No expense or savings entry is created.
-- Put it in my goal lets you edit the allocation within available cash and the remaining goal price. This changes earmarks only.
-- Review the before/after amounts and confirm once. Use Undo on the receipt or in Ledger. A different tab changing the plan or a new IST day invalidates the quote.
+## Scope and project notes
 
-## Voice-first purchase checks
+The ledger and reports operate locally. Personal setup currently supports one optional goal; recurring bill scheduling and full plan editing are not implemented. Reports can preview and confirm a goal-date change. Receipt-image extraction, cloud sync, accounts, payment initiation, and automatic transaction discovery are out of scope.
 
-Use Node 22.15+. In the project root, create .env.local if absent and set SARVAM_API_KEY there using a local editor. Never prefix the key with VITE_, put it in a URL, share the file or commit it. Git ignores .env files. Restart the local server after configuration. For the same local ledger origin run npm run build followed by npm run preview -- --host 127.0.0.1 --port 4187 --strictPort.
-
-In Check, choose Telugu, Hindi or English and tap Speak to Gullu. Allow microphone access when prompted. Say the item and price, then pause or tap Stop and send. Recording ends after at most 25 seconds. A clear request gets a read-only budget check and a spoken reply automatically when sound is enabled. Replay is available if playback is blocked. Confirm the details before recording any payment or saving. Choose Type instead for local entry or opt into Sarvam for an editable draft.
-
-The server holds credentials. Saaras v4 receives mono WAV audio, Sarvam 105B extracts a draft from the question, and Bulbul v3 receives a formatted sentence. Browser audio is converted to 16 kHz PCM. No raw audio, prompts or provider responses are written to the ledger. Sarvam processes the submitted content under its own terms. Only explicitly confirmed entries are saved locally.
-
-npm run smoke uses synthetic data and live API credits. npm test and npm run e2e use mocks. The live smoke checks are not a substitute for the SRS 40-recording accuracy and latency study or real device testing.
-
-For a public deployment configure SARVAM_API_KEY in hosting secrets and enforce shared edge rate limits on /api/* before setting GULLU_EDGE_LIMITS_ENABLED=true on Vercel. The serverless handler stays disabled there until that flag is set. The local bridge has a per-process limit of 30 requests per minute per address. Do not expose the local preview server publicly. The Vercel adapter has not been deployed or verified. Optional server environment overrides are SARVAM_STT_MODEL, SARVAM_CHAT_MODEL, SARVAM_TTS_MODEL and SARVAM_VOICE.
-
-
-## Reports
-
-Open Reports for the previous Monday–Sunday and this calendar month through today, all in IST. Spending includes purchases, essentials and bills. Reconciliations use the signed cash difference. Contributions and releases affect net savings only. Corrections retain the original date. Days before onboarding are excluded from tracked-day counts. Demo starts on a fixed date without prior history.
-
-A weekly review opens once per week when entering an existing profile with prior-week coverage. Renew expired coverage first. Only the reminder date is stored separately so reading the report cannot change the financial ledger. A goal date preview recalculates the reserve and allowance. Only Confirm date saves the change.
-
-Savings forecasts use up to 28 completed days and exclude opening savings. The monthly estimate requires a regular monthly income and recorded coverage of the entire month. It uses scheduled bills and the opening goal requirement. No estimate can capture unlisted obligations. Reports run locally without an API key.
-
-## Gullu the elephant
-
-The original inline SVG reacts to the local verdict and report status. Gullu nods for YES, tilts for YES_BUT, signals a pause for STOP and NO, and celebrates confirmed savings. Reviewing, skipping and undoing an allocation do not add savings. Open Gullu settings below the caption to change tone, mute spoken verdicts or pause movement. The default is Gentle. Blunt changes the short English captions only. The browser's reduced-motion preference always takes priority. Gestures end automatically.
-
-Demo and Personal share one local preference entry (gullu:pet), separate from financial records. Delete everything resets those preferences. No audio is played automatically.
-
-## Navigation and accessibility
-
-Use the bottom navigation on phones or the header on larger screens to switch between Check, Ledger and Reports. The sliders icon opens Data settings for demo reset and local deletion. These actions still require confirmation. Gullu settings control tone, mute and motion separately. Plus Jakarta Sans and SVG icons are bundled locally. Layout tests cover 360, 390, 768 and 1280 pixel widths, keyboard focus after review and cancellation, and the mobile check button placement.
+See [Gullu-SRS.md](./docs/Gullu-SRS.md) for the proposed product/accounting baseline and [Gullu-Build-Guide.md](./docs/Gullu-Build-Guide.md) for the architecture, integration, and release notes.
