@@ -1,6 +1,25 @@
 # Gullu • Module build and integration guide
 Companion to Gullu-SRS.md · Proposed implementation plan · Five-day sprint
 
+## Current repository implementation
+
+This section describes what is present in the repository. The architecture, modules, and acceptance criteria below remain the proposed baseline; they are not evidence that every proposed requirement has shipped.
+
+| Area | Current implementation |
+|---|---|
+| Web app | React, Vite, strict TypeScript, CSS, and SVG in `src/`. |
+| Budget and ledger | Pure TypeScript modules in `src/domain/`, Zod validation, integer paise, IST date calculations, and a versioned browser-local ledger. |
+| Persistence | Separate Demo and Personal `localStorage` entries. Confirmed writes use the Web Locks API; there is no account, database, cloud sync, or backup. |
+| Voice | Browser recording is converted to mono 16 kHz WAV and sent to server routes only after the user starts voice input. Manual purchase checks do not call Sarvam. |
+| Sarvam integration | `server/sarvam.ts` calls Saaras v4 for transcription, Sarvam 105B for purchase-draft extraction, and Bulbul v3 for prepared speech. `api/[route].ts` is the Vercel adapter; Vercel API routes remain disabled until shared edge rate limits are configured. |
+| Tests | Vitest unit/component tests and Playwright browser tests. Browser tests mock `/api/*`; they do not verify live Sarvam credentials or provider behavior. |
+
+The delivered app includes purchase checks, a local ledger, reports, and optional voice features. Personal onboarding currently supports one optional goal. Recurring bill scheduling, receipt-image extraction, multi-goal editing, cloud deployment, native-speaker review, and the SRS recording accuracy/latency study are not implemented or verified.
+
+## Proposed architecture and implementation plan
+
+The following sections record the proposal and acceptance baseline. Use the repository implementation section above when describing the current app; update the proposal only when intentionally changing its requirements.
+
 ## 1. Architecture and stack
 
 | Layer | Technology | Responsibility |
