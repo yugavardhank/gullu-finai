@@ -1,0 +1,155 @@
+.pet {
+  --tint: #eaf5e9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 10px 14px 10px 6px;
+  background: var(--tint);
+  border-radius: 20px;
+}
+.pet[data-mood="worried"] {
+  --tint: #fff1d3;
+}
+.pet[data-mood="stop"] {
+  --tint: #ffebe0;
+}
+.pet[data-mood="celebrate"] {
+  --tint: #fbf4cb;
+}
+.pet .elephant {
+  width: clamp(88px, 23vw, 116px);
+  flex: none;
+}
+.pet-copy {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.36;
+}
+.pet-copy details {
+  padding: 0;
+  border: 0;
+  margin-top: 6px;
+}
+.pet-copy summary {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #31584c;
+}
+.pet:has(details[open]) {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.pet:has(details[open]) .elephant {
+  display: none;
+}
+.pet:has(details[open]) .pet-copy {
+  padding: 6px;
+}
+.pet-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 12px 0;
+}
+.pet-options button {
+  font-size: 13px;
+  padding: 12px 3px;
+}
+.pet-options button:focus-visible,
+.pet summary:focus-visible {
+  outline: 3px solid #19624c;
+  outline-offset: 2px;
+}
+.setup .elephant {
+  width: 64px;
+}
+.pet-head {
+  transform-origin: 80px 90px;
+}
+.pet-body {
+  transform-origin: 80px 140px;
+}
+.pet-eye,
+.pet-stars {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pet-ear {
+  transform-origin: 50px 60px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pet[data-still="false"] .pet-eye {
+    animation: blink 3.2s 1;
+  }
+  .pet[data-still="false"] .pet-ear {
+    animation: flap 1s 2 ease-in-out;
+  }
+  .pet[data-still="false"][data-mood="happy"] .pet-head {
+    animation: nod 0.55s 2;
+  }
+  .pet[data-still="false"][data-mood="worried"] .pet-head {
+    animation: tilt 1.7s ease-in-out;
+  }
+  .pet[data-still="false"][data-mood="stop"] .pet-head {
+    animation: shake 0.65s 2 ease-in-out;
+  }
+  .pet[data-still="false"][data-mood="celebrate"] .pet-body {
+    animation: hop 0.7s 2 ease-in-out;
+  }
+  .pet[data-still="false"] .pet-stars {
+    animation: shine 0.9s 2 ease-in-out;
+  }
+}
+@keyframes blink {
+  0%,
+  40%,
+  47%,
+  100% {
+    transform: scaleY(1);
+  }
+  44% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes flap {
+  50% {
+    transform: rotate(9deg) scaleX(0.89);
+  }
+}
+@keyframes nod {
+  50% {
+    transform: translateY(5px) scaleY(0.94);
+  }
+}
+@keyframes tilt {
+  45%,
+  65% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-4px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(4deg);
+  }
+}
+@keyframes hop {
+  20%,
+  85% {
+    transform: scale(1.04, 0.94);
+  }
+  53% {
+    transform: translateY(-4px) scale(0.98, 1.02);
+  }
+}
+@keyframes shine {
+  50% {
+    transform: scale(1.04);
+    opacity: 0.48;
+  }
+}
