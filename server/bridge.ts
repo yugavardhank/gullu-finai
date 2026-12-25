@@ -20,11 +20,18 @@ export async function bridge(
     const slot = buckets.get(ip) ?? { count: 0, end: now + 60000 };
     buckets.set(ip, slot);
     if (++slot.count > 30) return send(fail(429, "RATE_LIMIT"));
+    let originHost: string | undefined;
+    if (req.headers.origin) {
+      try {
+        originHost = new URL(req.headers.origin).host;
+      } catch {
+        return send(fail(403, "DENIED"));
+      }
+    }
     if (
       req.method !== "POST" ||
       req.headers["x-gullu"] !== "1" ||
-      (req.headers.origin &&
-        new URL(req.headers.origin).host !== req.headers.host)
+      (originHost && originHost !== req.headers.host)
     )
       return send(fail(403, "DENIED"));
     const type = req.headers["content-type"] || "";

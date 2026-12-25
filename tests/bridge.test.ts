@@ -64,6 +64,22 @@ test("cross-origin API requests are rejected", async () => {
   });
 });
 
+test("malformed Origin headers are rejected as denied requests", async () => {
+  const response = await request(
+    "/api/understand",
+    {
+      method: "POST",
+      body: JSON.stringify({ text: "tea for 20 rupees", locale: "en-IN" }),
+    },
+    "://",
+  );
+
+  expect(response.status).toBe(403);
+  expect(await response.json()).toMatchObject({
+    error: { code: "DENIED" },
+  });
+});
+
 test("oversized JSON is rejected before API handling", async () => {
   const response = await request("/api/understand", {
     method: "POST",
